@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 const Premium = () => {
   const [isUserPremium, setIsUserPremium] = useState(false);
+
   useEffect(() => {
     verifyPremiumUser();
   }, []);
@@ -24,7 +25,7 @@ const Premium = () => {
       {
         membershipType: type,
       },
-      { withCredentials: true }
+      { withCredentials: true },
     );
 
     const { amount, keyId, currency, notes, orderId } = order.data;
@@ -58,58 +59,94 @@ const Premium = () => {
   };
 
   return isUserPremium ? (
-    "Your already a Premium user"
-  ) : (
-    <div className="w-full flex flex-col md:flex-row gap-6 p-6">
-      <div className="card bg-base-200 shadow-xl p-6 rounded-2xl flex-1 border border-gray-300">
-        <h2 className="text-2xl font-bold text-gray-700 mb-2">Silver Plan</h2>
-        <p className="text-gray-500 mb-4">
-          Basic premium access with essential features.
+    <div className="min-h-[70vh] flex items-center justify-center px-4">
+      <div className="text-center">
+        <div className="text-4xl text-amber-500 mb-4">✦</div>
+        <h2 className="text-2xl font-semibold mb-2">You're already Premium</h2>
+        <p className="text-base-content/60 text-sm">
+          Enjoy your premium experience on DevMeet.
         </p>
-
-        <h3 className="text-4xl font-bold mb-4">
-          ₹199<span className="text-lg font-normal">/month</span>
-        </h3>
-
-        <ul className="space-y-2 text-gray-600 mb-6">
-          <li>✔Chat with other people</li>
-          <li>✔ 100 connections per day</li>
-          <li>✔ Blue Tick</li>
-        </ul>
-
-        <button
-          onClick={() => handleByClick("silver")}
-          className="btn btn-outline w-full"
-        >
-          Choose Silver
-        </button>
       </div>
+    </div>
+  ) : (
+    <div className="min-h-[80vh] px-5 py-16 ">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-14">
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+            Choose your plan
+          </h1>
+          <p className="text-base-content/60 mt-3 text-sm">
+            Simple plans for better connections.
+          </p>
+        </div>
 
-      <div className="divider md:divider-horizontal">OR</div>
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="border border-base-400 rounded-2xl p-8">
+            <h2 className="text-xl font-semibold">Silver</h2>
+            <p className="text-sm text-base-content/60 mt-2">
+              For growing your network.
+            </p>
 
-      <div className="card bg-yellow-200 shadow-xl p-6 rounded-2xl flex-1 border border-yellow-400">
-        <h2 className="text-2xl font-bold text-yellow-800 mb-2">Gold Plan</h2>
-        <p className="text-yellow-700 mb-4">
-          Full premium access with all exclusive features.
+            <div className="mt-7 mb-8">
+              <span className="text-4xl font-semibold">₹199</span>
+              <span className="text-sm text-base-content/50"> / month</span>
+            </div>
+
+            <div className="border-t border-base-300 pt-6">
+              <ul className="space-y-4 text-sm text-base-content/75">
+                <li>✓ Chat with other developers</li>
+                <li>✓ 100 connection requests per day</li>
+                <li>✓ Blue Tick</li>
+              </ul>
+            </div>
+
+            <button
+              onClick={() => handleByClick("silver")}
+              className="btn btn-outline w-full mt-9 rounded-xl"
+            >
+              Choose Silver
+            </button>
+          </div>
+
+          <div className="border border-amber-500 rounded-2xl p-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Gold</h2>
+              <span className="text-xs font-medium text-amber-500">
+                Recommended
+              </span>
+            </div>
+
+            <p className="text-sm text-base-content/60 mt-2">
+              For the complete experience.
+            </p>
+
+            <div className="mt-7 mb-8">
+              <span className="text-4xl font-semibold">₹399</span>
+              <span className="text-sm text-base-content/50"> / month</span>
+            </div>
+
+            <div className="border-t border-base-300 pt-6">
+              <ul className="space-y-4 text-sm text-base-content/75">
+                <li>✓ All Silver benefits</li>
+                <li>✓ All event access</li>
+                <li>✓ Unlimited connection requests</li>
+                <li>✓ Advanced matchmaking</li>
+                <li>✓ Special premium perks</li>
+              </ul>
+            </div>
+
+            <button
+              onClick={() => handleByClick("gold")}
+              className="btn w-full mt-9 rounded-xl bg-amber-500 hover:bg-amber-400 text-black border-none"
+            >
+              Choose Gold
+            </button>
+          </div>
+        </div>
+
+        <p className="text-center text-xs text-base-content/50 mt-10">
+          Secure payments powered by Razorpay.
         </p>
-
-        <h3 className="text-4xl font-bold mb-4 text-white">
-          ₹399<span className="text-lg font-normal">/month</span>
-        </h3>
-
-        <ul className="space-y-2 text-yellow-500 mb-6">
-          <li>✔ All event access</li>
-          <li>✔ Infinite connection Requests per day</li>
-          <li>✔ Advanced matchmaking</li>
-          <li>✔ Special premium perks</li>
-        </ul>
-
-        <button
-          onClick={() => handleByClick("gold")}
-          className="btn btn-warning w-full"
-        >
-          Choose Gold
-        </button>
       </div>
     </div>
   );
