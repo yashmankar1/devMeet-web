@@ -38,22 +38,22 @@ const Body = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <div className="app-frame">
         <NavBar />
-        <div className="flex-1 flex items-center justify-center">
-          <span className="loading loading-spinner loading-lg text-primary"></span>
-        </div>
+        <main className="app-main full-page-loader" aria-label="Loading DevMeet">
+          <span className="loader-ring" />
+        </main>
         <Footer />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-900">
+    <div className="app-frame">
       <NavBar />
-      <div className="flex-1">
+      <main className="app-main">
         <Outlet />
-      </div>
+      </main>
       <Footer />
     </div>
   );

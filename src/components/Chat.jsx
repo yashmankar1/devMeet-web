@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { createSocketConnection } from "../utils/socket";
 import { useSelector } from "react-redux";
@@ -12,6 +12,7 @@ const Chat = () => {
   const [loading, setLoading] = useState(true);
   const [chatUser, setChatUser] = useState(null);
   const [avatarError, setAvatarError] = useState(false);
+  const [error, setError] = useState("");
 
   const user = useSelector((store) => store.user);
   const userId = user?._id;
@@ -20,10 +21,11 @@ const Chat = () => {
   const navigate = useNavigate();
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    messagesEndRef.current?.scrollIntoView({ behavior });
   };
 
-  const fetchChatMessages = async () => {
+  const fetchChatMessages = useCallback(async () => {
     try {
       const chat = await axios.get(BASE_URL + "/chat/" + targetUserId, {
         withCredentials: true,
@@ -48,12 +50,13 @@ const Chat = () => {
       });
 
       setMessages(chatMessages || []);
-    } catch (error) {
-      console.error("Failed to fetch messages:", error);
+    } catch (requestError) {
+      console.error("Failed to fetch messages:", requestError);
+      setError(requestError?.response?.data?.message || "We couldn't load this conversation. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [targetUserId, userId]);
 
   useEffect(() => {
     if (!userId || !targetUserId) return;
@@ -61,8 +64,9 @@ const Chat = () => {
     setLoading(true);
     setMessages([]);
     setChatUser(null);
+    setError("");
     fetchChatMessages();
-  }, [userId, targetUserId]);
+  }, [fetchChatMessages, userId, targetUserId]);
 
   useEffect(() => {
     scrollToBottom();
@@ -77,8 +81,8 @@ const Chat = () => {
     socket.emit("joinChat", { userId, targetUserId });
 
     const handleMessageReceived = ({ senderId, firstName, lastName, text }) => {
-      setMessages((prev) => [
-        ...prev,
+      setMessages((previous) => [
+        ...previous,
         {
           senderId: String(senderId),
           firstName,
@@ -113,9 +117,9 @@ const Chat = () => {
     setNewMessage("");
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
+  const handleKeyDown = (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
       sendMessage();
     }
   };
@@ -123,124 +127,101 @@ const Chat = () => {
   const avatarUrl = chatUser?.photoUrl;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6">
-      <div className="flex items-center gap-3 border-b border-base-300 pb-5 px-2">
-        <button
-          onClick={() => navigate("/connections")}
-          className="w-9 h-9 rounded-full border border-base-300 hover:bg-base-200 transition flex items-center justify-center"
-        >
-          <span className="text-xl">←</span>
-        </button>
-
-        <div className="w-11 h-11 rounded-full overflow-hidden bg-base-200 flex items-center justify-center font-semibold text-sm shrink-0">
-          {avatarUrl && !avatarError ? (
-            <img
-              src={avatarUrl}
-              alt={chatUser?.firstName || "User"}
-              className="w-full h-full object-cover"
-              onError={() => setAvatarError(true)}
-            />
-          ) : (
-            chatUser?.firstName?.charAt(0)?.toUpperCase() || "?"
-          )}
-        </div>
-
-        <div className="min-w-0">
-          <h1 className="font-semibold text-base truncate">
-            {chatUser
-              ? `${chatUser.firstName} ${chatUser.lastName || ""}`.trim()
-              : "Chat"}
-          </h1>
-          <p className="text-xs text-base-content/50">Your conversation</p>
-        </div>
-      </div>
-
-      <div className="h-[65vh] overflow-y-auto px-4 py-6 space-y-4">
-        {loading ? (
-          <div className="flex justify-center items-center h-full">
-            <span className="loading loading-spinner loading-sm"></span>
-          </div>
-        ) : messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center gap-2">
-            <div className="w-12 h-12 rounded-full border border-base-300 flex items-center justify-center text-xl">
-              💬
-            </div>
-            <p className="text-sm font-medium">No messages yet</p>
-            <p className="text-xs text-base-content/50">
-              Start the conversation with {chatUser?.firstName || "them"}.
-            </p>
-          </div>
-        ) : (
-          messages.map((msg, index) => {
-            const isMe = msg.senderId === String(userId);
-
-            return (
-              <div
-                key={index}
-                className={`flex ${isMe ? "justify-end" : "justify-start"}`}
-              >
-                <div className="max-w-[80%]">
-                  {!isMe && (
-                    <p className="text-[11px] text-base-content/50 mb-1 ml-1">
-                      {msg.firstName} {msg.lastName}
-                    </p>
-                  )}
-
-                  <div
-                    className={`px-4 py-3 rounded-2xl text-sm leading-relaxed break-words ${
-                      isMe
-                        ? "bg-primary text-primary-content rounded-br-sm"
-                        : "bg-base-200 text-base-content rounded-bl-sm"
-                    }`}
-                  >
-                    {msg.text}
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        )}
-
-        <div ref={messagesEndRef} />
-      </div>
-
-      <div className="border-t border-base-300 pt-5 px-2">
-        <div className="flex items-center gap-3">
-          <input
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            onKeyDown={handleKeyDown}
-            className="input input-bordered flex-1 rounded-full bg-base-100 focus:outline-none focus:border-primary"
-            placeholder="Write a message..."
-          />
-
+    <section className="page-section">
+      <div className="chat-shell">
+        <header className="chat-header">
           <button
-            onClick={sendMessage}
-            disabled={!newMessage.trim()}
-            className="btn btn-primary btn-circle shrink-0"
-            aria-label="Send message"
+            type="button"
+            onClick={() => navigate("/connections")}
+            className="chat-back"
+            aria-label="Back to connections"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="w-5 h-5"
-            >
-              <path d="m22 2-7 20-4-9-9-4Z" />
-              <path d="M22 2 11 13" />
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m15 18-6-6 6-6" />
             </svg>
           </button>
+          <div className="chat-avatar">
+            {avatarUrl && !avatarError ? (
+              <img src={avatarUrl} alt={`${chatUser?.firstName || "Developer"} profile`} onError={() => setAvatarError(true)} />
+            ) : (
+              chatUser?.firstName?.charAt(0)?.toUpperCase() || "?"
+            )}
+          </div>
+          <div className="chat-header-main">
+            <h1 className="chat-header-name">
+              {chatUser ? `${chatUser.firstName} ${chatUser.lastName || ""}`.trim() : "Conversation"}
+            </h1>
+            <p className="chat-header-subtitle">A private conversation</p>
+          </div>
+        </header>
+
+        <div className="chat-messages" aria-label="Conversation messages" aria-live="polite">
+          {loading ? (
+            <div className="full-page-loader"><span className="loader-ring" /></div>
+          ) : error && messages.length === 0 ? (
+            <div className="empty-state" role="alert">
+              <h2 className="empty-title">Conversation unavailable</h2>
+              <p className="empty-copy">{error}</p>
+              <button type="button" className="btn-secondary" onClick={() => {
+                setLoading(true);
+                setError("");
+                fetchChatMessages();
+              }}>Try again</button>
+            </div>
+          ) : messages.length === 0 ? (
+            <div className="empty-state">
+              <span className="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
+                </svg>
+              </span>
+              <h2 className="empty-title">Start the conversation</h2>
+              <p className="empty-copy">Say hello to {chatUser?.firstName || "your connection"} and see where an idea can take you.</p>
+            </div>
+          ) : (
+            messages.map((message, index) => {
+              const isMe = message.senderId === String(userId);
+              return (
+                <div key={`${message.senderId}-${index}`} className={`message-row${isMe ? " outgoing" : ""}`}>
+                  <div className="message-content">
+                    {!isMe && <p className="message-sender">{message.firstName} {message.lastName}</p>}
+                    <div className="message-bubble">{message.text}</div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+          <div ref={messagesEndRef} />
         </div>
 
-        <p className="text-[11px] text-base-content/40 mt-2 ml-3">
-          Press Enter to send
-        </p>
+        <form className="chat-composer" onSubmit={(event) => {
+          event.preventDefault();
+          sendMessage();
+        }}>
+          <div className="chat-compose-row">
+            <textarea
+              value={newMessage}
+              onChange={(event) => setNewMessage(event.target.value)}
+              onKeyDown={handleKeyDown}
+              className="field-control chat-input"
+              placeholder="Write a message..."
+              aria-label="Write a message"
+              rows={1}
+            />
+            <button type="submit" disabled={!newMessage.trim()} className="btn-primary" aria-label="Send message">
+              <span className="btn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m22 2-7 20-4-9-9-4Z" />
+                  <path d="M22 2 11 13" />
+                </svg>
+              </span>
+              <span className="hidden sm:inline">Send</span>
+            </button>
+          </div>
+          <p className="chat-hint">Press Enter to send · Shift + Enter for a new line</p>
+        </form>
       </div>
-    </div>
+    </section>
   );
 };
 

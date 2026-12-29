@@ -1,6 +1,6 @@
 import axios from "axios";
 import { BASE_URL } from "../utils/constants";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { addConnections } from "../utils/connectionSlice";
 import { Link } from "react-router-dom";
@@ -9,95 +9,93 @@ const Connections = () => {
   const connections = useSelector((store) => store.connections);
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(!connections);
+  const [error, setError] = useState("");
 
-  const fetchConnections = async () => {
+  const fetchConnections = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
       const res = await axios.get(BASE_URL + "/user/connections", {
         withCredentials: true,
       });
       dispatch(addConnections(res.data.data));
-    } catch (error) {
-      console.error(error);
+    } catch (requestError) {
+      console.error(requestError);
+      setError(requestError?.response?.data?.message || "We couldn't load your connections. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [dispatch]);
 
   useEffect(() => {
     fetchConnections();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="max-w-2xl mx-auto my-10 px-4 space-y-4">
-        <div className="h-8 bg-base-300 rounded w-48 mx-auto animate-pulse"></div>
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="flex items-center gap-4 p-4 bg-base-300 rounded-xl animate-pulse">
-            <div className="w-16 h-16 rounded-full bg-base-200 shrink-0"></div>
-            <div className="flex-1 space-y-2">
-              <div className="h-4 bg-base-200 rounded w-1/3"></div>
-              <div className="h-3 bg-base-200 rounded w-1/2"></div>
-            </div>
-            <div className="w-16 h-9 bg-base-200 rounded"></div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  if (!connections || connections.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center my-20 gap-4 opacity-60">
-        <span className="text-6xl">🤝</span>
-        <h2 className="text-2xl font-semibold">No connections yet</h2>
-        <p className="text-sm">Go to the feed and connect with developers!</p>
-        <Link to="/" className="btn btn-primary btn-sm mt-2">
-          Explore Feed
-        </Link>
-      </div>
-    );
-  }
+  }, [fetchConnections]);
 
   return (
-    <div className="max-w-2xl mx-auto my-10 px-4">
-      <h1 className="text-3xl font-bold text-center mb-8">
-        My Connections
-        <span className="ml-2 text-lg font-normal opacity-50">({connections.length})</span>
-      </h1>
-
-      <div className="space-y-3">
-        {connections.map((connection) => {
-          const { _id, firstName, lastName, photoUrl, age, gender, about } = connection;
-          return (
-            <div
-              key={_id}
-              className="flex items-center gap-4 p-4 bg-base-300 rounded-xl hover:bg-base-200 transition-colors"
-            >
-              <img
-                className="w-14 h-14 rounded-full object-cover shrink-0 ring ring-primary ring-offset-base-100 ring-offset-1"
-                src={photoUrl || "https://api.dicebear.com/7.x/avataaars/svg?seed=" + firstName}
-                alt={firstName}
-              />
-              <div className="flex-1 min-w-0">
-                <h2 className="font-semibold text-base truncate">
-                  {firstName} {lastName}
-                </h2>
-                {age && gender && (
-                  <p className="text-xs opacity-60">{age} · {gender}</p>
-                )}
-                {about && (
-                  <p className="text-sm opacity-70 truncate mt-0.5">{about}</p>
-                )}
-              </div>
-              <Link to={"/chat/" + _id} className="shrink-0">
-                <button className="btn btn-primary btn-sm">💬 Chat</button>
-              </Link>
-            </div>
-          );
-        })}
+    <section className="page-section">
+      <div className="connections-heading">
+        <div className="page-heading">
+          <p className="eyebrow">Good work happens together</p>
+          <h1 className="page-title">Your connections</h1>
+          <p className="page-description">Keep the conversation going with developers in your network.</p>
+        </div>
+        {!loading && !error && connections?.length > 0 && (
+          <span className="count-pill">{connections.length} {connections.length === 1 ? "connection" : "connections"}</span>
+        )}
       </div>
-    </div>
+
+      {loading ? (
+        <div className="list-stack" aria-label="Loading connections">
+          {[1, 2, 3].map((item) => <div key={item} className="skeleton-row" />)}
+        </div>
+      ) : error ? (
+        <div className="empty-state" role="alert">
+          <h2 className="empty-title">Connections unavailable</h2>
+          <p className="empty-copy">{error}</p>
+          <button type="button" className="btn-secondary" onClick={fetchConnections}>Try again</button>
+        </div>
+      ) : !connections || connections.length === 0 ? (
+        <div className="empty-state">
+          <span className="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </span>
+          <h2 className="empty-title">Your network starts here</h2>
+          <p className="empty-copy">Connect with developers whose work inspires you, then come back to chat.</p>
+          <Link to="/" className="btn-primary">Explore developers</Link>
+        </div>
+      ) : (
+        <div className="list-stack">
+          {connections.map((connection) => {
+            const { _id, firstName, lastName, photoUrl, age, gender, about } = connection;
+            const image = photoUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${firstName || "developer"}`;
+            return (
+              <article key={_id} className="person-row">
+                <img className="person-row-avatar" src={image} alt={`${firstName} profile`} />
+                <div className="person-row-main">
+                  <h2 className="person-row-name">{firstName} {lastName}</h2>
+                  {(age || gender) && <p className="person-row-meta">{[age, gender].filter(Boolean).join(" · ")}</p>}
+                  {about && <p className="person-row-about">{about}</p>}
+                </div>
+                <div className="person-row-actions">
+                  <Link to={`/chat/${_id}`} className="btn-primary">
+                    <span className="btn-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
+                      </svg>
+                    </span>
+                    Chat
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 };
 

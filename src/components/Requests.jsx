@@ -2,150 +2,136 @@ import axios from "axios";
 import { BASE_URL } from "../utils/constants";
 import { useDispatch, useSelector } from "react-redux";
 import { addRequests, removeRequest } from "../utils/requestSlice";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import ActionToast from "./ActionToast";
 
 const Requests = () => {
   const requests = useSelector((store) => store.requests);
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(!requests);
   const [actionLoading, setActionLoading] = useState({});
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState(null);
 
   const reviewRequest = async (status, requestId) => {
-    setActionLoading((prev) => ({ ...prev, [requestId]: status }));
+    setActionLoading((previous) => ({ ...previous, [requestId]: status }));
+    setError("");
     try {
       await axios.post(
         BASE_URL + "/request/review/" + status + "/" + requestId,
         {},
         { withCredentials: true }
       );
+      setToast((previous) => ({
+        id: (previous?.id || 0) + 1,
+        message: status === "accepted" ? "Request accepted" : "Request declined",
+      }));
       dispatch(removeRequest(requestId));
-    } catch (error) {
-      console.error(error);
+    } catch (requestError) {
+      console.error(requestError);
+      setError(requestError?.response?.data?.message || "We couldn't update that request. Please try again.");
     } finally {
-      setActionLoading((prev) => {
-        const updated = { ...prev };
+      setActionLoading((previous) => {
+        const updated = { ...previous };
         delete updated[requestId];
         return updated;
       });
     }
   };
 
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
       const res = await axios.get(BASE_URL + "/user/requests/received", {
         withCredentials: true,
       });
       dispatch(addRequests(res.data.data));
-    } catch (error) {
-      console.error("Error fetching requests:", error);
+    } catch (requestError) {
+      console.error("Error fetching requests:", requestError);
+      setError(requestError?.response?.data?.message || "We couldn't load your requests. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [dispatch]);
 
   useEffect(() => {
     fetchRequests();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="max-w-2xl mx-auto my-10 px-4 space-y-4">
-        <div className="h-8 bg-base-300 rounded w-64 mx-auto animate-pulse"></div>
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="flex items-center gap-4 p-4 bg-base-300 rounded-xl animate-pulse">
-            <div className="w-16 h-16 rounded-full bg-base-200 shrink-0"></div>
-            <div className="flex-1 space-y-2">
-              <div className="h-4 bg-base-200 rounded w-1/3"></div>
-              <div className="h-3 bg-base-200 rounded w-1/2"></div>
-            </div>
-            <div className="flex gap-2">
-              <div className="w-20 h-9 bg-base-200 rounded"></div>
-              <div className="w-20 h-9 bg-base-200 rounded"></div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  if (!requests || requests.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center my-20 gap-4 opacity-60">
-        <span className="text-6xl">📭</span>
-        <h2 className="text-2xl font-semibold">No pending requests</h2>
-        <p className="text-sm">When someone is interested in you, they'll appear here.</p>
-        <Link to="/" className="btn btn-primary btn-sm mt-2">
-          Explore Feed
-        </Link>
-      </div>
-    );
-  }
+  }, [fetchRequests]);
 
   return (
-    <div className="max-w-2xl mx-auto my-10 px-4">
-      <h1 className="text-3xl font-bold text-center mb-8">
-        Connection Requests
-        <span className="ml-2 text-lg font-normal opacity-50">({requests.length})</span>
-      </h1>
-
-      <div className="space-y-3">
-        {requests.map((request) => {
-          const { _id, firstName, lastName, photoUrl, age, gender, about } =
-            request.fromUserId;
-          const isActing = actionLoading[request._id];
-
-          return (
-            <div
-              key={request._id}
-              className="flex items-center gap-4 p-4 bg-base-300 rounded-xl hover:bg-base-200 transition-colors"
-            >
-              <img
-                className="w-14 h-14 rounded-full object-cover shrink-0 ring ring-secondary ring-offset-base-100 ring-offset-1"
-                src={photoUrl || "https://api.dicebear.com/7.x/avataaars/svg?seed=" + firstName}
-                alt={firstName}
-              />
-              <div className="flex-1 min-w-0">
-                <h2 className="font-semibold text-base truncate">
-                  {firstName} {lastName}
-                </h2>
-                {age && gender && (
-                  <p className="text-xs opacity-60">{age} · {gender}</p>
-                )}
-                {about && (
-                  <p className="text-sm opacity-70 truncate mt-0.5">{about}</p>
-                )}
-              </div>
-              <div className="flex gap-2 shrink-0">
-                <button
-                  className="btn btn-outline btn-error btn-sm"
-                  onClick={() => reviewRequest("rejected", request._id)}
-                  disabled={!!isActing}
-                >
-                  {isActing === "rejected" ? (
-                    <span className="loading loading-spinner loading-xs"></span>
-                  ) : (
-                    "Reject"
-                  )}
-                </button>
-                <button
-                  className="btn btn-primary btn-sm"
-                  onClick={() => reviewRequest("accepted", request._id)}
-                  disabled={!!isActing}
-                >
-                  {isActing === "accepted" ? (
-                    <span className="loading loading-spinner loading-xs"></span>
-                  ) : (
-                    "Accept"
-                  )}
-                </button>
-              </div>
-            </div>
-          );
-        })}
+    <section className="page-section">
+      <div className="page-heading">
+        <p className="eyebrow">People want to meet you</p>
+        <h1 className="page-title">Connection requests</h1>
+        <p className="page-description">Review requests and make room for your next great collaboration.</p>
       </div>
-    </div>
+
+      {loading ? (
+        <div className="list-stack" aria-label="Loading requests">
+          {[1, 2, 3].map((item) => <div key={item} className="skeleton-row" />)}
+        </div>
+      ) : error && (!requests || requests.length === 0) ? (
+        <div className="empty-state" role="alert">
+          <h2 className="empty-title">Requests unavailable</h2>
+          <p className="empty-copy">{error}</p>
+          <button type="button" className="btn-secondary" onClick={fetchRequests}>Try again</button>
+        </div>
+      ) : !requests || requests.length === 0 ? (
+        <div className="empty-state">
+          <span className="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 4h16v16H4z" />
+              <path d="m22 6-10 7L2 6" />
+            </svg>
+          </span>
+          <h2 className="empty-title">No pending requests</h2>
+          <p className="empty-copy">When a developer wants to connect, their request will show up here.</p>
+          <Link to="/" className="btn-secondary">Discover developers</Link>
+        </div>
+      ) : (
+        <>
+          {error && <p className="inline-error" role="alert">{error}</p>}
+          <div className="list-stack">
+            {requests.map((request) => {
+              const { _id, firstName, lastName, photoUrl, age, gender, about } = request.fromUserId;
+              const isActing = actionLoading[request._id];
+              const image = photoUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${firstName || "developer"}`;
+              return (
+                <article key={request._id} className="person-row">
+                  <img className="person-row-avatar" src={image} alt={`${firstName} profile`} />
+                  <div className="person-row-main">
+                    <h2 className="person-row-name">{firstName} {lastName}</h2>
+                    {(age || gender) && <p className="person-row-meta">{[age, gender].filter(Boolean).join(" · ")}</p>}
+                    {about && <p className="person-row-about">{about}</p>}
+                  </div>
+                  <div className="person-row-actions flex gap-2">
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      onClick={() => reviewRequest("rejected", request._id)}
+                      disabled={!!isActing}
+                    >
+                      {isActing === "rejected" ? <span className="spinner" /> : "Decline"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => reviewRequest("accepted", request._id)}
+                      disabled={!!isActing}
+                    >
+                      {isActing === "accepted" ? <span className="spinner" /> : "Accept"}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {toast && <ActionToast key={toast.id} message={toast.message} />}
+    </section>
   );
 };
 

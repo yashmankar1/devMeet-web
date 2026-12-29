@@ -1,14 +1,13 @@
 import { useState } from "react";
-import UserCard from "./userCard";
 import axios from "axios";
 import { BASE_URL } from "../utils/constants";
 import { addUser } from "../utils/userSlice";
 import { useDispatch } from "react-redux";
 
 const EditProfile = ({ user }) => {
-  const [firstName, setFirstName] = useState(user.firstName);
-  const [lastName, setLastName] = useState(user.lastName);
-  const [photoUrl, setPhotoUrl] = useState(user.photoUrl);
+  const [firstName, setFirstName] = useState(user.firstName || "");
+  const [lastName, setLastName] = useState(user.lastName || "");
+  const [photoUrl, setPhotoUrl] = useState(user.photoUrl || "");
   const [age, setAge] = useState(user.age || "");
   const [gender, setGender] = useState(user.gender || "");
   const [about, setAbout] = useState(user.about || "");
@@ -36,128 +35,136 @@ const EditProfile = ({ user }) => {
       dispatch(addUser(res?.data?.data));
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
-    } catch (error) {
-      setError(error?.response?.data?.message || error?.message || "Failed to save profile.");
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || requestError?.message || "Failed to save profile.");
     } finally {
       setLoading(false);
     }
   };
 
+  const previewImage = photoUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${firstName || "developer"}`;
+
   return (
     <>
-      <div className="flex flex-col lg:flex-row justify-center items-start gap-8 my-10 px-4">
-        <div className="card bg-base-300 w-full max-w-md shadow-xl">
-          <div className="card-body gap-3">
-            <h2 className="card-title justify-center text-xl">Edit Profile</h2>
+      <section className="page-section">
+        <div className="page-heading">
+          <p className="eyebrow">Make a thoughtful first impression</p>
+          <h1 className="page-title">Your profile</h1>
+          <p className="page-description">Share a little about yourself so the right developers can find you.</p>
+        </div>
 
-            <div className="flex gap-2">
-              <fieldset className="fieldset flex-1">
-                <legend className="fieldset-legend">First Name</legend>
+        <div className="profile-layout">
+          <div className="surface-card profile-form">
+            <div className="form-grid">
+              <div className="form-field">
+                <label className="field-label" htmlFor="firstName">First name</label>
                 <input
+                  id="firstName"
                   type="text"
+                  autoComplete="given-name"
                   value={firstName}
-                  className="input w-full"
-                  onChange={(e) => setFirstName(e.target.value)}
+                  className="field-control"
+                  onChange={(event) => setFirstName(event.target.value)}
                 />
-              </fieldset>
-              <fieldset className="fieldset flex-1">
-                <legend className="fieldset-legend">Last Name</legend>
+              </div>
+              <div className="form-field">
+                <label className="field-label" htmlFor="lastName">Last name</label>
                 <input
+                  id="lastName"
                   type="text"
+                  autoComplete="family-name"
                   value={lastName}
-                  className="input w-full"
-                  onChange={(e) => setLastName(e.target.value)}
+                  className="field-control"
+                  onChange={(event) => setLastName(event.target.value)}
                 />
-              </fieldset>
-            </div>
-
-            <fieldset className="fieldset">
-              <legend className="fieldset-legend">Photo URL</legend>
-              <input
-                type="url"
-                value={photoUrl}
-                className="input w-full"
-                placeholder="https://..."
-                onChange={(e) => setPhotoUrl(e.target.value)}
-              />
-            </fieldset>
-
-            <div className="flex gap-2">
-              <fieldset className="fieldset flex-1">
-                <legend className="fieldset-legend">Age</legend>
+              </div>
+              <div className="form-field form-field-full">
+                <label className="field-label" htmlFor="photoUrl">Profile photo URL</label>
                 <input
+                  id="photoUrl"
+                  type="url"
+                  value={photoUrl}
+                  className="field-control"
+                  placeholder="https://your-photo.jpg"
+                  onChange={(event) => setPhotoUrl(event.target.value)}
+                />
+              </div>
+              <div className="form-field">
+                <label className="field-label" htmlFor="age">Age</label>
+                <input
+                  id="age"
                   type="number"
                   value={age}
-                  className="input w-full"
+                  className="field-control"
                   min="18"
                   max="100"
-                  onChange={(e) => setAge(e.target.value)}
+                  onChange={(event) => setAge(event.target.value)}
                 />
-              </fieldset>
-              <fieldset className="fieldset flex-1">
-                <legend className="fieldset-legend">Gender</legend>
+              </div>
+              <div className="form-field">
+                <label className="field-label" htmlFor="gender">Gender</label>
                 <select
+                  id="gender"
                   value={gender}
-                  onChange={(e) => setGender(e.target.value)}
-                  className="select w-full"
+                  onChange={(event) => setGender(event.target.value)}
+                  className="field-control"
                 >
                   <option value="">Select</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                   <option value="others">Others</option>
                 </select>
-              </fieldset>
-            </div>
-
-            <fieldset className="fieldset">
-              <legend className="fieldset-legend">About</legend>
-              <textarea
-                className="textarea w-full"
-                placeholder="Tell developers about yourself..."
-                value={about}
-                rows={3}
-                onChange={(e) => setAbout(e.target.value)}
-              ></textarea>
-            </fieldset>
-
-            {error && (
-              <div className="alert alert-error py-2 text-sm">
-                <span>{error}</span>
               </div>
-            )}
-
-            <div className="card-actions justify-center mt-2">
-              <button
-                className="btn btn-primary w-full"
-                onClick={saveProfile}
-                disabled={loading}
-              >
-                {loading ? (
-                  <span className="loading loading-spinner loading-sm"></span>
-                ) : (
-                  "Save Profile"
-                )}
-              </button>
+              <div className="form-field form-field-full">
+                <label className="field-label" htmlFor="about">About you</label>
+                <textarea
+                  id="about"
+                  className="field-control"
+                  placeholder="What are you building or learning?"
+                  value={about}
+                  rows={4}
+                  onChange={(event) => setAbout(event.target.value)}
+                />
+              </div>
+              {error && <div className="form-error form-field-full" role="alert">{error}</div>}
+              <div className="form-field form-field-full">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={saveProfile}
+                  disabled={loading}
+                >
+                  {loading ? <><span className="spinner" /> Saving changes</> : "Save profile"}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-sm opacity-50 font-medium uppercase tracking-wider">Preview</p>
-          <UserCard
-            user={{ firstName, lastName, photoUrl, age, gender, about }}
-            isPreview={true}
-          />
+          <aside className="surface-card profile-preview" aria-label="Profile preview">
+            <p className="preview-label">Profile preview</p>
+            <div className="preview-card">
+              <img src={previewImage} alt="Profile preview" className="preview-photo" />
+              <div className="preview-content">
+                <h2 className="person-name">{firstName} {lastName}</h2>
+                {(age || gender) && <p className="person-meta">{[age, gender].filter(Boolean).join(" · ")}</p>}
+                {about && <p className="person-about">{about}</p>}
+                {user.skills?.length > 0 && (
+                  <>
+                    <p className="section-label">Skills</p>
+                    <div className="skill-list">
+                      {user.skills.map((skill, index) => (
+                        <span className="skill-chip" key={`${skill}-${index}`}>{skill}</span>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </aside>
         </div>
-      </div>
+      </section>
 
-      {showToast && (
-        <div className="toast toast-top toast-center z-50">
-          <div className="alert alert-success shadow-lg">
-            <span>✅ Profile saved successfully!</span>
-          </div>
-        </div>
-      )}
+      {showToast && <div className="toast-success" role="status">Profile saved successfully</div>}
     </>
   );
 };
