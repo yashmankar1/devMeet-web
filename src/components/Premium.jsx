@@ -4,151 +4,148 @@ import { useEffect, useState } from "react";
 
 const Premium = () => {
   const [isUserPremium, setIsUserPremium] = useState(false);
+  const [checkingPremium, setCheckingPremium] = useState(true);
+  const [paymentLoading, setPaymentLoading] = useState("");
+  const [error, setError] = useState("");
+
+  const verifyPremiumUser = async () => {
+    try {
+      const res = await axios.get(BASE_URL + "/premium/verify", {
+        withCredentials: true,
+      });
+      setIsUserPremium(Boolean(res.data.isPremium));
+      setError("");
+    } catch (requestError) {
+      console.error(requestError);
+      setError(requestError?.response?.data?.message || "We couldn't verify your membership. Please try again.");
+    } finally {
+      setCheckingPremium(false);
+    }
+  };
 
   useEffect(() => {
     verifyPremiumUser();
   }, []);
 
-  const verifyPremiumUser = async () => {
-    const res = await axios.get(BASE_URL + "/premium/verify", {
-      withCredentials: true,
-    });
+  const handleBuyClick = async (type) => {
+    setPaymentLoading(type);
+    setError("");
+    try {
+      const order = await axios.post(
+        BASE_URL + "/payment/create",
+        {
+          membershipType: type,
+        },
+        { withCredentials: true },
+      );
 
-    if (res.data.isPremium) {
-      setIsUserPremium(true);
+      const { amount, keyId, currency, notes, orderId } = order.data;
+
+      const options = {
+        key: keyId,
+        amount,
+        currency,
+        name: "devMeet",
+        description: "Connect to other developer",
+        image: "https://example.com/your_logo",
+        order_id: orderId,
+        prefill: {
+          name: notes.firstName + " " + notes.lastName,
+          email: notes.emailId,
+          contact: "+919876543210",
+        },
+        notes: {
+          address: "Razorpay Corporate Office",
+        },
+        theme: {
+          color: "#3399cc",
+        },
+        handler: verifyPremiumUser,
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.open();
+    } catch (requestError) {
+      console.error(requestError);
+      setError(requestError?.response?.data?.message || "We couldn't start checkout. Please try again.");
+    } finally {
+      setPaymentLoading("");
     }
   };
 
-  const handleByClick = async (type) => {
-    const order = await axios.post(
-      BASE_URL + "/payment/create",
-      {
-        membershipType: type,
-      },
-      { withCredentials: true },
+  if (checkingPremium) {
+    return (
+      <section className="page-section full-page-loader" aria-label="Checking membership">
+        <span className="loader-ring" />
+      </section>
     );
+  }
 
-    const { amount, keyId, currency, notes, orderId } = order.data;
+  if (isUserPremium) {
+    return (
+      <section className="page-section premium-success">
+        <span className="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />
+          </svg>
+        </span>
+        <h1 className="page-title">You’re already Premium</h1>
+        <p className="page-description">Enjoy your premium experience on DevMeet.</p>
+      </section>
+    );
+  }
 
-    var options = {
-      key: keyId,
-      amount,
-      currency,
-      name: "devMeet",
-      description: "Connect to other developer",
-      image: "https://example.com/your_logo",
-      order_id: orderId,
-
-      prefill: {
-        name: notes.firstName + " " + notes.lastName,
-        email: notes.emailId,
-        contact: "+919876543210",
-      },
-      notes: {
-        address: "Razorpay Corporate Office",
-      },
-      theme: {
-        color: "#3399cc",
-      },
-
-      handler: verifyPremiumUser,
-    };
-
-    const rzp = new window.Razorpay(options);
-    rzp.open();
-  };
-
-  return isUserPremium ? (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <div className="text-center">
-        <div className="text-4xl text-amber-500 mb-4">✦</div>
-        <h2 className="text-2xl font-semibold mb-2">You're already Premium</h2>
-        <p className="text-base-content/60 text-sm">
-          Enjoy your premium experience on DevMeet.
-        </p>
+  return (
+    <section className="page-section">
+      <div className="premium-intro">
+        <p className="eyebrow">Make more meaningful connections</p>
+        <h1 className="page-title">A little more room to grow</h1>
+        <p className="page-description">Choose the membership that fits the way you want to build your network.</p>
       </div>
-    </div>
-  ) : (
-    <div className="min-h-[80vh] px-5 py-16 ">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-14">
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
-            Choose your plan
-          </h1>
-          <p className="text-base-content/60 mt-3 text-sm">
-            Simple plans for better connections.
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="border border-base-400 rounded-2xl p-8">
-            <h2 className="text-xl font-semibold">Silver</h2>
-            <p className="text-sm text-base-content/60 mt-2">
-              For growing your network.
-            </p>
-
-            <div className="mt-7 mb-8">
-              <span className="text-4xl font-semibold">₹199</span>
-              <span className="text-sm text-base-content/50"> / month</span>
-            </div>
-
-            <div className="border-t border-base-300 pt-6">
-              <ul className="space-y-4 text-sm text-base-content/75">
-                <li>✓ Chat with other developers</li>
-                <li>✓ 100 connection requests per day</li>
-                <li>✓ Blue Tick</li>
-              </ul>
-            </div>
-
-            <button
-              onClick={() => handleByClick("silver")}
-              className="btn btn-outline w-full mt-9 rounded-xl"
-            >
-              Choose Silver
-            </button>
-          </div>
-
-          <div className="border border-amber-500 rounded-2xl p-8">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Gold</h2>
-              <span className="text-xs font-medium text-amber-500">
-                Recommended
-              </span>
-            </div>
-
-            <p className="text-sm text-base-content/60 mt-2">
-              For the complete experience.
-            </p>
-
-            <div className="mt-7 mb-8">
-              <span className="text-4xl font-semibold">₹399</span>
-              <span className="text-sm text-base-content/50"> / month</span>
-            </div>
-
-            <div className="border-t border-base-300 pt-6">
-              <ul className="space-y-4 text-sm text-base-content/75">
-                <li>✓ All Silver benefits</li>
-                <li>✓ All event access</li>
-                <li>✓ Unlimited connection requests</li>
-                <li>✓ Advanced matchmaking</li>
-                <li>✓ Special premium perks</li>
-              </ul>
-            </div>
-
-            <button
-              onClick={() => handleByClick("gold")}
-              className="btn w-full mt-9 rounded-xl bg-amber-500 hover:bg-amber-400 text-black border-none"
-            >
-              Choose Gold
-            </button>
-          </div>
-        </div>
-
-        <p className="text-center text-xs text-base-content/50 mt-10">
-          Secure payments powered by Razorpay.
-        </p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="pricing-grid">
+        <article className="surface-card pricing-card">
+          <h2 className="pricing-name">Silver</h2>
+          <p className="pricing-description">For growing your network.</p>
+          <p className="pricing-amount">₹199 <span>/ month</span></p>
+          <ul className="pricing-features">
+            <li><span className="pricing-check">✓</span> Chat with other developers</li>
+            <li><span className="pricing-check">✓</span> 100 connection requests per day</li>
+            <li><span className="pricing-check">✓</span> Blue Tick</li>
+          </ul>
+          <button
+            type="button"
+            className="btn-secondary pricing-action"
+            onClick={() => handleBuyClick("silver")}
+            disabled={Boolean(paymentLoading)}
+          >
+            {paymentLoading === "silver" ? <><span className="spinner" /> Opening checkout</> : "Choose Silver"}
+          </button>
+        </article>
+        <article className="surface-card pricing-card featured">
+          <span className="pricing-badge">Recommended</span>
+          <h2 className="pricing-name">Gold</h2>
+          <p className="pricing-description">For the complete experience.</p>
+          <p className="pricing-amount">₹399 <span>/ month</span></p>
+          <ul className="pricing-features">
+            <li><span className="pricing-check">✓</span> All Silver benefits</li>
+            <li><span className="pricing-check">✓</span> All event access</li>
+            <li><span className="pricing-check">✓</span> Unlimited connection requests</li>
+            <li><span className="pricing-check">✓</span> Advanced matchmaking</li>
+            <li><span className="pricing-check">✓</span> Special premium perks</li>
+          </ul>
+          <button
+            type="button"
+            className="btn-primary pricing-action"
+            onClick={() => handleBuyClick("gold")}
+            disabled={Boolean(paymentLoading)}
+          >
+            {paymentLoading === "gold" ? <><span className="spinner" /> Opening checkout</> : "Choose Gold"}
+          </button>
+        </article>
       </div>
-    </div>
+      <p className="payment-note">Secure payments powered by Razorpay.</p>
+    </section>
   );
 };
 

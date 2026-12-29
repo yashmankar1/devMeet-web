@@ -2,7 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { addUser } from "../utils/userSlice";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import { BASE_URL } from "../utils/constants";
 
 const Login = () => {
@@ -27,8 +27,8 @@ const Login = () => {
       );
       dispatch(addUser(res.data));
       navigate("/");
-    } catch (error) {
-      setError(error?.response?.data?.message || "Something went wrong!");
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || "Something went wrong!");
     } finally {
       setLoading(false);
     }
@@ -45,120 +45,107 @@ const Login = () => {
       );
       dispatch(addUser(res.data.data));
       navigate("/profile");
-    } catch (error) {
-      setError(error?.response?.data?.message || "Something went wrong!");
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || "Something went wrong!");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") {
-      isLoginForm ? handleLogin() : handleSignUp();
-    }
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (loading) return;
+    isLoginForm ? handleLogin() : handleSignUp();
+  };
+
+  const toggleForm = () => {
+    setError("");
+    setIsLoginForm((previous) => !previous);
   };
 
   return (
-    <div className="flex justify-center items-center min-h-[80vh] px-4">
-      <div className="card bg-base-300 w-full max-w-md shadow-xl">
-        <div className="card-body gap-4">
-      
-          <div className="text-center mb-2">
-            <h1 className="text-3xl font-bold text-primary">💻 devMeet</h1>
-            <p className="text-sm opacity-60 mt-1">Connect with developers</p>
-          </div>
-
-          <h2 className="card-title justify-center text-xl">
-            {isLoginForm ? "Welcome back!" : "Create account"}
-          </h2>
-
-          {!isLoginForm && (
-            <div className="flex gap-2">
-              <fieldset className="fieldset flex-1">
-                <legend className="fieldset-legend">First Name</legend>
-                <input
-                  type="text"
-                  value={firstName}
-                  className="input w-full"
-                  placeholder="John"
-                  onChange={(e) => setFirstName(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                />
-              </fieldset>
-              <fieldset className="fieldset flex-1">
-                <legend className="fieldset-legend">Last Name</legend>
-                <input
-                  type="text"
-                  value={lastName}
-                  className="input w-full"
-                  placeholder="Doe"
-                  onChange={(e) => setLastName(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                />
-              </fieldset>
-            </div>
-          )}
-
-          <fieldset className="fieldset">
-            <legend className="fieldset-legend">Email</legend>
-            <input
-              type="email"
-              value={emailId}
-              className="input w-full"
-              placeholder="john@example.com"
-              onChange={(e) => setEmailId(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-          </fieldset>
-
-          <fieldset className="fieldset">
-            <legend className="fieldset-legend">Password</legend>
-            <input
-              type="password"
-              value={password}
-              className="input w-full"
-              placeholder="••••••••"
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-          </fieldset>
-
-          {error && (
-            <div className="alert alert-error py-2 text-sm">
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="card-actions justify-center mt-2">
-            <button
-              className="btn btn-primary w-full"
-              onClick={isLoginForm ? handleLogin : handleSignUp}
-              disabled={loading}
-            >
-              {loading ? (
-                <span className="loading loading-spinner loading-sm"></span>
-              ) : isLoginForm ? (
-                "Login"
-              ) : (
-                "Sign Up"
-              )}
-            </button>
-          </div>
-
-          <p
-            className="text-center text-sm cursor-pointer opacity-70 hover:opacity-100 transition-opacity"
-            onClick={() => {
-              setError("");
-              setIsLoginForm((v) => !v);
-            }}
-          >
-            {isLoginForm
-              ? "New here? Create an account →"
-              : "Already have an account? Login →"}
-          </p>
-        </div>
+    <section className="auth-layout">
+      <div className="auth-story">
+        <p className="auth-kicker">A network built for builders</p>
+        <h1 className="auth-headline">Find your people.<br /><span>Build together.</span></h1>
+        <p className="auth-copy">Meet developers who share your curiosity, exchange ideas, and make the next great thing together.</p>
       </div>
-    </div>
+
+      <div className="surface-card auth-card">
+        <p className="eyebrow">{isLoginForm ? "Welcome back" : "Join the community"}</p>
+        <h2 className="auth-form-title">{isLoginForm ? "Sign in to DevMeet" : "Create your account"}</h2>
+        <p className="auth-form-subtitle">
+          {isLoginForm ? "Your next meaningful connection is just around the corner." : "Set up your profile and start meeting developers."}
+        </p>
+
+        <form className="auth-form" onSubmit={handleSubmit}>
+          {!isLoginForm && (
+            <div className="form-grid">
+              <div className="form-field">
+                <label className="field-label" htmlFor="signupFirstName">First name</label>
+                <input
+                  id="signupFirstName"
+                  type="text"
+                  autoComplete="given-name"
+                  value={firstName}
+                  className="field-control"
+                  placeholder="First name"
+                  onChange={(event) => setFirstName(event.target.value)}
+                  required
+                />
+              </div>
+              <div className="form-field">
+                <label className="field-label" htmlFor="signupLastName">Last name</label>
+                <input
+                  id="signupLastName"
+                  type="text"
+                  autoComplete="family-name"
+                  value={lastName}
+                  className="field-control"
+                  placeholder="Last name"
+                  onChange={(event) => setLastName(event.target.value)}
+                  required
+                />
+              </div>
+            </div>
+          )}
+          <div className="form-field">
+            <label className="field-label" htmlFor="emailId">Email address</label>
+            <input
+              id="emailId"
+              type="email"
+              autoComplete="email"
+              value={emailId}
+              className="field-control"
+              placeholder="you@example.com"
+              onChange={(event) => setEmailId(event.target.value)}
+              required
+            />
+          </div>
+          <div className="form-field">
+            <label className="field-label" htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              autoComplete={isLoginForm ? "current-password" : "new-password"}
+              value={password}
+              className="field-control"
+              placeholder="Enter your password"
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </div>
+          {error && <div className="form-error" role="alert">{error}</div>}
+          <button type="submit" className="btn-primary" disabled={loading}>
+            {loading ? <><span className="spinner" /> Please wait</> : isLoginForm ? "Sign in" : "Create account"}
+          </button>
+        </form>
+
+        <button type="button" className="auth-toggle" onClick={toggleForm}>
+          {isLoginForm ? "New to DevMeet? Create an account" : "Already have an account? Sign in"}
+        </button>
+      </div>
+    </section>
   );
 };
 

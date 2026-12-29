@@ -1,10 +1,11 @@
 const Contact = () => {
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-bold mb-4">Contact Us</h1>
+    <article className="legal-copy">
+      <p className="eyebrow">We’re here to help</p>
+      <h1 className="page-title">Contact us</h1>
       <p className="mb-3">For support or inquiries, contact us at:</p>
       <p className="font-semibold">support@devmeetup.me</p>
-    </div>
+    </article>
   );
 };
 

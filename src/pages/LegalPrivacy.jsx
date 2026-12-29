@@ -1,7 +1,8 @@
 const PrivacyPolicy = () => {
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-bold mb-4">Privacy Policy</h1>
+    <article className="legal-copy">
+      <p className="eyebrow">DevMeet policies</p>
+      <h1 className="page-title">Privacy Policy</h1>
       <p className="mb-3">
         At DevMeet, we take your privacy seriously. This Privacy Policy explains
         how we collect, use, and protect your information when you use our
@@ -18,7 +19,7 @@ const PrivacyPolicy = () => {
       <p>
         For any concerns, contact us at: <strong>support@devmeetup.me</strong>
       </p>
-    </div>
+    </article>
   );
 };
 
